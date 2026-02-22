@@ -404,8 +404,10 @@ func (t *traceLocation) Set(value string) error {
 	return nil
 }
 
-var logging loggingT
-var commandLine flag.FlagSet
+var (
+	logging     loggingT
+	commandLine flag.FlagSet
+)
 
 // init sets up the defaults and creates command line flags.
 func init() {
@@ -859,7 +861,7 @@ func LogToStderr(stderr bool) {
 
 // output writes the data to the log files and releases the buffer.
 func (l *loggingT) output(s severity.Severity, logger *logWriter, buf *buffer.Buffer, depth int, file string, line int, alsoToStderr bool) {
-	var isLocked = true
+	isLocked := true
 	l.mu.Lock()
 	defer func() {
 		if isLocked {
@@ -1029,7 +1031,7 @@ func (sb *syncBuffer) Write(p []byte) (n int, err error) {
 	if err != nil {
 		sb.logger.exit(err)
 	}
-	return
+	return n, err
 }
 
 // rotateFile closes the syncBuffer's file and starts a new one.
@@ -1368,6 +1370,10 @@ func VDepth(depth int, level Level) Verbose {
 
 	// Here is a cheap but safe test to see if V logging is enabled globally.
 	if logging.verbosity.get() >= level {
+		return newVerbose(level, true)
+	}
+
+	if logging.logger != nil && logging.logger.V(int(level)).Enabled() {
 		return newVerbose(level, true)
 	}
 
